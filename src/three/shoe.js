@@ -1,0 +1,175 @@
+import * as THREE from 'three';
+import { heelLogo, sideLogo, soleLogo } from './logo.js';
+import { HEIGHTS } from '../data/sneakers.js';
+
+// Turns the downloaded model into the Dollar $ign shoe
+export function createShoe(model) {
+  let source;
+  model.traverse(object => { if (object.isMesh) source = object; });
+
+  const geometry = source.geometry.clone();
+  geometry.center();
+  const position = geometry.attributes.position;
+  const base = position.array.slice();            // the original low-top shape
+  geometry.setAttribute('rest', new THREE.BufferAttribute(base, 3));
+  geometry.setAttribute('restN', geometry.attributes.normal.clone());
+  const partOf = findParts(geometry, base);
+  geometry.setAttribute('part', new THREE.BufferAttribute(partOf, 1));
+
+  const uniforms = {
+    partColor: { value: Array.from({ length: 8 }, () => new THREE.Color()) },
+    heelT: { value: heelLogo() },
+    sideT: { value: sideLogo() },
+    soleT: { value: soleLogo() },
+  };
+
+  const old = source.material;
+  const material = new THREE.MeshStandardMaterial({
+    map: old.map,
+    normalMap: old.normalMap,
+    normalScale: old.normalScale,
+    roughnessMap: old.roughnessMap,
+    metalnessMap: old.metalnessMap,
+  });
+
+  // Small additions to the three.js shader: a colour per part, and the logos
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+
+    shader.vertexShader = `
+      attribute float part;
+      attribute vec3 rest, restN;
+      varying vec3 vRest, vRestN;
+      varying float vPart;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vPart = part; vRest = rest; vRestN = restN;
+    `);
+
+    shader.fragmentShader = `
+      uniform vec3 partColor[8];
+      uniform sampler2D heelT, sideT, soleT;
+      varying vec3 vRest, vRestN;
+      varying float vPart;
+      float decal(sampler2D t, vec2 q) {
+        float inside = step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.);
+        return inside * texture2D(t, clamp(q, 0., 1.)).a;
+      }
+    ` + shader.fragmentShader
+      .replace('#include <map_fragment>', `
+        if (vPart > 8.5) discard;   // remove the old side stripes
+
+        vec3 tx = texture2D(map, vMapUv).rgb;
+        float light = pow(max(dot(tx, vec3(.299, .587, .114)), 0.), .4545);
+        float top = max(tx.r, max(tx.g, tx.b));
+        float sat = (top - min(tx.r, min(tx.g, tx.b))) / (top + .0001);
+
+        int k = int(vPart + .5);
+        float ref = vPart < .5 ? .42 : vPart < 1.5 ? .21 : .22;
+        if (vPart < .5 && sat < .45) { k = 7; ref = .21; }   // collar
+        bool isSole = vPart > 1.5 && vPart < 2.5;
+        float detail = isSole ? 1. : clamp(light / ref, .55, 1.35);
+        diffuseColor.rgb = partColor[k] * mix(1., detail, .4);
+
+        float logo = 0.;
+        if (vPart < 1.5) {
+          float side = vRestN.z > 0. ? 1. : -1.;
+          logo = decal(sideT, vec2(.5 + side * (vRest.x + .09) / .62, .5 + (vRest.y + .13) / .22))
+                 * step(.45, abs(vRestN.z)) * step(0., vRest.z * vRestN.z);
+          logo = max(logo, decal(heelT, vec2(.5 + vRest.z / .17, .5 + (vRest.y + .07) / .17))
+                 * step(.6, -vRestN.x) * step(vRest.x, -.7));
+        }
+        if (isSole) {
+          logo = decal(soleT, vec2(.5 + (vRest.x - .05) / 1.3, .5 + vRest.z / .325))
+                 * step(.6, -vRestN.y);
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, partColor[4], logo);
+      `)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.5, .28, logo);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(0., .9, logo);');
+  };
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+
+  // ---- smooth changes ----
+  const goal = new THREE.Color();
+  let lift = 0;
+  let first = true;
+
+  const smooth = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+
+  // raise the ankle for mid and high tops
+  function reshape() {
+    const pos = position.array;
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = base[i];
+      const y = base[i + 1];
+      const back = smooth(0.22, -0.4, x);
+      const upward = partOf[i / 3] === 5 ? 1 : smooth(-0.14, 0.22, y);
+      pos[i + 1] = y + lift * back * upward;
+      pos[i + 2] = base[i + 2] * (1 - lift * 0.22 * back * smooth(0, 0.25, y));
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+
+  function update(delta, config) {
+    const speed = first ? 1 : 1 - Math.exp(-delta * 6);
+    first = false;
+    config.colours.forEach((colour, i) => uniforms.partColor.value[i].lerp(goal.set(colour), speed));
+    const target = HEIGHTS[config.height].lift;
+    if (Math.abs(target - lift) > 0.002) {
+      lift += (target - lift) * speed;
+      reshape();
+    }
+  }
+
+  return { mesh, update };
+}
+
+// The model is one mesh made of separate pieces. Group the pieces into parts.
+function findParts(geometry, base) {
+  const index = geometry.index.array;
+  const count = base.length / 3;
+
+  const seen = new Map();
+  const weld = [];
+  for (let i = 0; i < count; i++) {
+    const key = [0, 1, 2].map(j => base[i * 3 + j].toFixed(5)).join();
+    if (!seen.has(key)) seen.set(key, i);
+    weld[i] = seen.get(key);
+  }
+
+  const parent = Int32Array.from({ length: count }, (_, i) => i);
+  const find = x => {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  };
+  for (let i = 0; i < index.length; i += 3) {
+    const a = find(weld[index[i]]);
+    parent[find(weld[index[i + 1]])] = a;
+    parent[find(weld[index[i + 2]])] = a;
+  }
+
+  const pieces = {};
+  const size = {};
+  for (let i = 0; i < count; i++) (pieces[find(weld[i])] ||= []).push(i);
+  for (let i = 0; i < index.length; i += 3) {
+    const root = find(weld[index[i]]);
+    size[root] = (size[root] || 0) + 1;
+  }
+
+  // biggest piece first. 9 means the old stripes, which we hide
+  const group = k => k === 0 ? 0 : k === 1 ? 1 : k === 2 ? 2 : [6, 7, 8, 9].includes(k) ? 9
+    : [4, 24].includes(k) ? 5 : [12, 13, 14, 15, 16, 17, 18, 21].includes(k) ? 6 : 3;
+
+  const partOf = new Float32Array(count);
+  Object.keys(pieces)
+    .sort((a, b) => size[b] - size[a] || a - b)
+    .forEach((root, k) => pieces[root].forEach(i => { partOf[i] = group(k); }));
+  return partOf;
+}

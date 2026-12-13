@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import Home from './pages/Home.jsx';
+import Sneakers from './pages/Sneakers.jsx';
 
 const getPage = () => location.hash.slice(1) || 'home';
 
@@ -17,9 +18,11 @@ export default function App() {
     <>
       <Header page={page} />
       <main>
-        {page === 'home'
-          ? <Home />
-          : <section className="soon"><h1>{page}</h1><p>Coming in the next stages.</p></section>}
+        {page === 'home' && <Home />}
+        {page === 'sneakers' && <Sneakers />}
+        {(page === 'watches' || page === 'sunglasses') && (
+          <section className="soon"><h1>{page}</h1><p>Coming in the next stages.</p></section>
+        )}
       </main>
     </>
   );

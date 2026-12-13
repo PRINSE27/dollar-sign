@@ -26,3 +26,17 @@ nav a[aria-current], .button { background: var(--gold); color: #14110b; }
 .cards a { background: var(--panel); border: 1px solid var(--line); padding: 40px 20px; text-align: center; transition: .3s; }
 .cards a:hover { border-color: var(--gold); transform: translateY(-4px); }
 .soon { text-align: center; padding: 100px 24px; color: var(--dim); text-transform: capitalize; }
+
+.studio { text-align: center; padding: 24px; }
+.viewer { position: relative; height: 65vh; min-height: 320px; background: radial-gradient(ellipse, #383024, var(--bg) 70%); cursor: grab; }
+.status { position: absolute; inset: auto 0 16px; }
+.credit { font-size: 11px; color: var(--dim); }
+
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
+.panel { text-align: left; }
+.panel h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.panel button { margin: 0 6px 6px 0; padding: 8px 12px; background: transparent; color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 12px; cursor: pointer; }
+.panel button[aria-pressed='true'] { background: var(--gold); color: #14110b; }
+.panel .swatch { width: 32px; height: 32px; border-radius: 50%; }
+.panel .swatch[aria-pressed='true'] { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 800px) { .studio { grid-template-columns: minmax(0, 1fr); } }

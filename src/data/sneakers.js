@@ -1,0 +1,18 @@
+export const PARTS = ['upper', 'tongue', 'sole', 'laces', '$ logo', 'heel tabs', 'eyelets', 'collar'];
+
+export const COLOURS = ['#111111', '#f4efe4', '#d4af6a', '#b76e79', '#c9ccd3', '#6b1424',
+  '#0f3d32', '#14264a', '#7a5230', '#d9c3a0', '#e5383b', '#2457c5'];
+
+// one colour for each part, in the same order as PARTS
+export const COLOURWAYS = {
+  'Noir Or': ['#141414', '#141414', '#f4efe4', '#141414', '#d4af6a', '#141414', '#d4af6a', '#141414'],
+  'Ivory Gold': ['#f1ead9', '#f1ead9', '#f4efe4', '#f4efe4', '#d4af6a', '#f1ead9', '#d4af6a', '#d9c3a0'],
+  'Bordeaux': ['#6b1424', '#6b1424', '#f4efe4', '#f4efe4', '#d4af6a', '#111111', '#d4af6a', '#111111'],
+  'Emerald': ['#0f3d32', '#0f3d32', '#111111', '#d9c3a0', '#d4af6a', '#7a5230', '#d4af6a', '#111111'],
+};
+
+export const HEIGHTS = {
+  Low: { lift: 0, price: 18999 },
+  Mid: { lift: 0.2, price: 21999 },
+  High: { lift: 0.42, price: 24999 },
+};
