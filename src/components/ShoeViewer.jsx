@@ -5,9 +5,20 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createShoe } from '../three/shoe.js';
 
-export default function ShoeViewer({ config }) {
-  const latest = useRef(config);
-  latest.current = config;   // the 3D loop always reads the newest choices
+// camera angle for each view: [around, up-down]
+const VIEWS = {
+  Spin: [0.4, 1.3],
+  Side: [0, Math.PI / 2],
+  Front: [Math.PI / 2, 1.45],
+  Heel: [-Math.PI / 2, 1.4],
+  Top: [0, 0.001],
+  Sole: [0, Math.PI - 0.001],
+};
+export const VIEW_NAMES = Object.keys(VIEWS);
+
+export default function ShoeViewer({ config, view }) {
+  const latest = useRef({ config, view });
+  latest.current = { config, view };   // the 3D loop always reads the newest choices
   const box = useRef(null);
   const [status, setStatus] = useState('Loading the shoe…');
 
@@ -15,6 +26,8 @@ export default function ShoeViewer({ config }) {
     const holder = box.current;
     let shoe = null;
     let alive = true;
+    let seenView = null;
+    let goal = null;
     const clock = new THREE.Clock();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -25,7 +38,7 @@ export default function ShoeViewer({ config }) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    camera.position.set(1.8, 1.4, 4.2);
+    camera.position.set(1.8, 1.4, 4.4);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -34,9 +47,9 @@ export default function ShoeViewer({ config }) {
     controls.enableDamping = true;
     controls.enablePan = false;
     controls.minDistance = 3;
-    controls.maxDistance = 7;
-    controls.autoRotate = true;
+    controls.maxDistance = 8;
     controls.autoRotateSpeed = 1.5;
+    controls.addEventListener('start', () => { goal = null; });   // dragging wins
 
     new GLTFLoader().load(
       '/shoe/MaterialsVariantsShoe.gltf',
@@ -51,17 +64,38 @@ export default function ShoeViewer({ config }) {
       () => setStatus('Could not load the shoe. Check the public/shoe folder.'),
     );
 
-    const resize = () => {
+    const observer = new ResizeObserver(() => {
       const { clientWidth: width, clientHeight: height } = holder;
       renderer.setSize(width, height);
       camera.aspect = width / height;
+      camera.zoom = Math.min(1, camera.aspect * 0.8);   // fit narrow phone screens
       camera.updateProjectionMatrix();
-    };
-    const observer = new ResizeObserver(resize);
+    });
     observer.observe(holder);
 
+    const position = new THREE.Spherical();
+
     renderer.setAnimationLoop(() => {
-      if (shoe) shoe.update(clock.getDelta(), latest.current);
+      const delta = clock.getDelta();
+      const { config: choices, view: wanted } = latest.current;
+
+      if (wanted !== seenView) {          // a view button was pressed
+        seenView = wanted;
+        goal = VIEWS[wanted.name];
+        controls.autoRotate = wanted.name === 'Spin';
+      }
+      if (goal) {                         // glide the camera there
+        const step = 1 - Math.exp(-delta * 5);
+        position.setFromVector3(camera.position);
+        const turn = Math.atan2(Math.sin(goal[0] - position.theta), Math.cos(goal[0] - position.theta));
+        const tilt = goal[1] - position.phi;
+        position.theta += turn * step;
+        position.phi += tilt * step;
+        camera.position.setFromSpherical(position);
+        if (Math.abs(turn) < 0.005 && Math.abs(tilt) < 0.005) goal = null;
+      }
+
+      if (shoe) shoe.update(delta, choices);
       controls.update();
       renderer.render(scene, camera);
     });

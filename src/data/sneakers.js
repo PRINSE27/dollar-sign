@@ -1,7 +1,20 @@
 export const PARTS = ['upper', 'tongue', 'sole', 'laces', '$ logo', 'heel tabs', 'eyelets', 'collar'];
 
-export const COLOURS = ['#111111', '#f4efe4', '#d4af6a', '#b76e79', '#c9ccd3', '#6b1424',
-  '#0f3d32', '#14264a', '#7a5230', '#d9c3a0', '#e5383b', '#2457c5'];
+export const COLOURS = ['#111111', '#f4efe4', '#d4af6a', '#b76e79', '#c9ccd3', '#6b1424', '#0f3d32', '#14264a',
+  '#7a5230', '#d9c3a0', '#e5383b', '#2457c5', '#5b2a86', '#ee7a22', '#8a8d93', '#f2b8c0'];
+
+// how each finish reacts to light: [roughness, metal, fabric texture]
+export const FINISHES = {
+  Nappa: [0.45, 0, 0.35],
+  Knit: [0.92, 0, 1],
+  Suede: [1, 0, 0.7],
+  Patent: [0.1, 0.08, 0.1],
+  Metallic: [0.28, 0.9, 0.3],
+};
+
+export const START_FINISH = ['Nappa', 'Nappa', 'Nappa', 'Knit', 'Metallic', 'Nappa', 'Metallic', 'Nappa'];
+
+export const SIZES = [5, 6, 7, 8, 9, 10, 11, 12];
 
 // one colour for each part, in the same order as PARTS
 export const COLOURWAYS = {

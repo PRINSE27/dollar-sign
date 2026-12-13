@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heelLogo, sideLogo, soleLogo } from './logo.js';
-import { HEIGHTS } from '../data/sneakers.js';
+import { HEIGHTS, FINISHES } from '../data/sneakers.js';
 
 // Turns the downloaded model into the Dollar $ign shoe
 export function createShoe(model) {
@@ -18,6 +18,7 @@ export function createShoe(model) {
 
   const uniforms = {
     partColor: { value: Array.from({ length: 8 }, () => new THREE.Color()) },
+    partFinish: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0, 0.35)) },
     heelT: { value: heelLogo() },
     sideT: { value: sideLogo() },
     soleT: { value: soleLogo() },
@@ -32,7 +33,7 @@ export function createShoe(model) {
     metalnessMap: old.metalnessMap,
   });
 
-  // Small additions to the three.js shader: a colour per part, and the logos
+  // Small additions to the three.js shader: colour and finish per part, and the logos
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
 
@@ -48,6 +49,7 @@ export function createShoe(model) {
 
     shader.fragmentShader = `
       uniform vec3 partColor[8];
+      uniform vec3 partFinish[8];
       uniform sampler2D heelT, sideT, soleT;
       varying vec3 vRest, vRestN;
       varying float vPart;
@@ -68,8 +70,9 @@ export function createShoe(model) {
         float ref = vPart < .5 ? .42 : vPart < 1.5 ? .21 : .22;
         if (vPart < .5 && sat < .45) { k = 7; ref = .21; }   // collar
         bool isSole = vPart > 1.5 && vPart < 2.5;
+        vec3 finish = partFinish[k];
         float detail = isSole ? 1. : clamp(light / ref, .55, 1.35);
-        diffuseColor.rgb = partColor[k] * mix(1., detail, .4);
+        diffuseColor.rgb = partColor[k] * mix(1., detail, finish.z);
 
         float logo = 0.;
         if (vPart < 1.5) {
@@ -85,8 +88,8 @@ export function createShoe(model) {
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, partColor[4], logo);
       `)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.5, .28, logo);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(0., .9, logo);');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(finish.x, partFinish[4].x, logo);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(finish.y, partFinish[4].y, logo);');
   };
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -94,6 +97,7 @@ export function createShoe(model) {
 
   // ---- smooth changes ----
   const goal = new THREE.Color();
+  const goalFinish = new THREE.Vector3();
   let lift = 0;
   let first = true;
 
@@ -121,6 +125,7 @@ export function createShoe(model) {
     const speed = first ? 1 : 1 - Math.exp(-delta * 6);
     first = false;
     config.colours.forEach((colour, i) => uniforms.partColor.value[i].lerp(goal.set(colour), speed));
+    config.finishes.forEach((name, i) => uniforms.partFinish.value[i].lerp(goalFinish.fromArray(FINISHES[name]), speed));
     const target = HEIGHTS[config.height].lift;
     if (Math.abs(target - lift) > 0.002) {
       lift += (target - lift) * speed;
