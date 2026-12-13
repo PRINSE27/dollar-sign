@@ -4,11 +4,11 @@ const S = 'M71 33C69 20 57 17 49 17C37 17 29 24 29 33C29 43 39 46 50 50C62 54 72
 const BARS = 'M44 6V94M56 6V94';
 
 // draw the $ mark on a 2D canvas
-function mark(ctx, cx, cy, size) {
+export function mark(ctx, cx, cy, size, colour = '#fff') {
   ctx.save();
   ctx.translate(cx - size / 2, cy - size / 2);
   ctx.scale(size / 100, size / 100);
-  ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = colour;
   ctx.lineCap = 'round';
   ctx.lineWidth = 3.5;
   ctx.stroke(new Path2D(BARS));
