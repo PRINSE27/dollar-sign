@@ -5,7 +5,7 @@
 **A luxury brand website with 3D product studios.**
 Design your own sneakers, watches and sunglasses, then see them turn in real time.
 
-[**Live site**](https://YOUR-SITE.vercel.app) · [Report a problem](https://github.com/PRINSE27/dollar-sign/issues)
+[**Live site**](https://dollarsign1time.vercel.app/) · [Report a problem](https://github.com/PRINSE27/dollar-sign/issues)
 
 ![Dollar $ign home page](docs/home.png)
 
