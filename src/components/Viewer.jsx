@@ -1,13 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { takePicture } from '../three/snap.js';
 
 // A reusable 3D stage. "create" builds the product, "config" holds the choices.
-export default function Viewer({ create, config }) {
+const Viewer = forwardRef(function Viewer({ create, config }, ref) {
   const box = useRef(null);
   const latest = useRef(config);
   latest.current = config;
+  const picture = useRef(null);
+  useImperativeHandle(ref, () => ({ snap: width => picture.current?.(width) }));
 
   useEffect(() => {
     const holder = box.current;
@@ -50,6 +53,8 @@ export default function Viewer({ create, config }) {
     });
     observer.observe(holder);
 
+    picture.current = width => takePicture(renderer, scene, camera, width);
+
     renderer.setAnimationLoop(() => {
       if (product) product.update(clock.getDelta(), latest.current);
       controls.update();
@@ -68,4 +73,6 @@ export default function Viewer({ create, config }) {
   }, [create]);
 
   return <div className="viewer" ref={box} />;
-}
+});
+
+export default Viewer;

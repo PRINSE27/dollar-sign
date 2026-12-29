@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
+import Overlays from './components/Overlays.jsx';
+import { ShopProvider } from './hooks/Shop.jsx';
 import Home from './pages/Home.jsx';
 import Sneakers from './pages/Sneakers.jsx';
 import Watches from './pages/Watches.jsx';
@@ -16,16 +18,14 @@ export default function App() {
   }, []);
 
   return (
-    <>
+    <ShopProvider>
       <Header page={page} />
       <main>
         {page === 'home' && <Home />}
         {page === 'sneakers' && <Sneakers />}
         {page === 'watches' && <Watches />}
-        {page === 'sunglasses' && (
-          <section className="soon"><h1>{page}</h1><p>Coming in the next stage.</p></section>
-        )}
       </main>
-    </>
+      <Overlays />
+    </ShopProvider>
   );
 }

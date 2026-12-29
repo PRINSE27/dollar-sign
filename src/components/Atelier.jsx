@@ -1,0 +1,71 @@
+import { useRef } from 'react';
+import { useShop } from '../hooks/Shop.jsx';
+
+const rupees = n => '₹' + n.toLocaleString('en-IN');
+
+// The studio layout used by every product page.
+// viewer: a function that returns the 3D view and uses the ref it is given
+// panel: the buttons for choosing things
+export default function Atelier({ name, price, design, tools, kind, needs, viewer, views, panel }) {
+  const shop = useShop();
+  const stage = useRef(null);
+  const snap = width => stage.current?.snap(width);
+
+  const add = () => {
+    if (needs) { shop.say(needs); return; }
+    shop.addToBag({ kind, name, price, design, image: snap(240) });
+  };
+
+  const mine = shop.saved.filter(item => item.kind === kind);
+
+  return (
+    <section className="atelier">
+      <div className="stage">
+        {viewer(stage)}
+        <div className="title">
+          <h2>{name}</h2>
+          <p className="kick">{rupees(price)}</p>
+        </div>
+        <button className="bagbtn" onClick={() => shop.open({ type: 'bag' })}>Bag {shop.bag.length}</button>
+        {views}
+      </div>
+
+      <aside className="panel">
+        <div className="scroll">
+          {panel}
+
+          <h3>Studio</h3>
+          <div className="row">
+            <button onClick={tools.surprise}>Surprise me</button>
+            <button onClick={tools.reset}>Reset</button>
+            <button onClick={() => shop.open({ type: 'photo', image: snap(1200) })}>Take photo</button>
+          </div>
+
+          {mine.length > 0 && (
+            <>
+              <h3>Your saved designs</h3>
+              <div className="saved">
+                {mine.map(item => (
+                  <div key={item.id} className="thumb">
+                    <button className="plain" aria-label={'Open ' + item.name} onClick={() => tools.load(item.design)}>
+                      <img src={item.image} alt={item.name} />
+                    </button>
+                    <button className="plain x" aria-label="Delete" onClick={() => shop.deleteDesign(item.id)}>✕</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="buy">
+          <strong className="amount">{rupees(price)}</strong>
+          <button className="icon" aria-label="Undo" title="Undo" disabled={!tools.canUndo} onClick={tools.undo}>↶</button>
+          <button className="icon" aria-label="Redo" title="Redo" disabled={!tools.canRedo} onClick={tools.redo}>↷</button>
+          <button onClick={() => shop.saveDesign({ kind, name, design, image: snap(240) })}>Save</button>
+          <button className="solid" onClick={add}>Add to bag</button>
+        </div>
+      </aside>
+    </section>
+  );
+}

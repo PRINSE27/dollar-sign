@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createShoe } from '../three/shoe.js';
+import { takePicture } from '../three/snap.js';
 
 // camera angle for each view: [around, up-down]
 const VIEWS = {
@@ -16,10 +17,12 @@ const VIEWS = {
 };
 export const VIEW_NAMES = Object.keys(VIEWS);
 
-export default function ShoeViewer({ config, view }) {
+const ShoeViewer = forwardRef(function ShoeViewer({ config, view }, ref) {
   const latest = useRef({ config, view });
   latest.current = { config, view };   // the 3D loop always reads the newest choices
   const box = useRef(null);
+  const picture = useRef(null);
+  useImperativeHandle(ref, () => ({ snap: width => picture.current?.(width) }));
   const [status, setStatus] = useState('Loading the shoe…');
 
   useEffect(() => {
@@ -74,6 +77,7 @@ export default function ShoeViewer({ config, view }) {
     observer.observe(holder);
 
     const position = new THREE.Spherical();
+    picture.current = width => takePicture(renderer, scene, camera, width);
 
     renderer.setAnimationLoop(() => {
       const delta = clock.getDelta();
@@ -116,4 +120,6 @@ export default function ShoeViewer({ config, view }) {
       {status ? <p className="status">{status}</p> : null}
     </div>
   );
-}
+});
+
+export default ShoeViewer;
