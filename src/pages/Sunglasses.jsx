@@ -1,0 +1,60 @@
+import Atelier from '../components/Atelier.jsx';
+import Viewer from '../components/Viewer.jsx';
+import useDesign from '../hooks/useDesign.js';
+import { createSunglasses } from '../three/sunglasses.js';
+import { MODELS, FRAMES, LENSES, STYLES } from '../data/sunglasses.js';
+
+const START = { model: 'Aviator', frame: 'Yellow gold', lens: 'Smoke', style: 'Gradient' };
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+export default function Sunglasses() {
+  const history = useDesign(START);
+  const { design, change } = history;
+  const { model, frame, lens, style } = design;
+
+  const surprise = () => change({
+    model: pick(Object.keys(MODELS)),
+    frame: pick(Object.keys(FRAMES)),
+    lens: pick(Object.keys(LENSES)),
+    style: pick(STYLES),
+  });
+
+  const choices = (names, current, key) => (
+    <div className="row">
+      {names.map(name => (
+        <button key={name} aria-pressed={current === name} onClick={() => change({ [key]: name })}>{name}</button>
+      ))}
+    </div>
+  );
+
+  return (
+    <Atelier
+      kind="sunglasses"
+      name={model}
+      price={MODELS[model]}
+      design={design}
+      tools={{ ...history, surprise }}
+      viewer={ref => <Viewer ref={ref} create={createSunglasses} config={design} />}
+      panel={
+        <>
+          <h3>Model</h3>
+          {choices(Object.keys(MODELS), model, 'model')}
+
+          <h3>Frame</h3>
+          {choices(Object.keys(FRAMES), frame, 'frame')}
+
+          <h3>Lens colour</h3>
+          <div className="row">
+            {Object.entries(LENSES).map(([name, colour]) => (
+              <button key={name} className="swatch" style={{ background: colour }} aria-label={name} title={name}
+                aria-pressed={lens === name} onClick={() => change({ lens: name })} />
+            ))}
+          </div>
+
+          <h3>Lens style</h3>
+          {choices(STYLES, style, 'style')}
+        </>
+      }
+    />
+  );
+}

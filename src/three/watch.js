@@ -123,7 +123,11 @@ export function createWatch() {
       }
     }
   }
-
+  // close the back of the strap with a clasp
+  add(leather, new THREE.BoxGeometry(0.56, 1.52, 0.07), strapMaterial, 0, 0, -1.39);
+  add(links, new THREE.BoxGeometry(0.56, 1.52, 0.07), caseMetal, 0, 0, -1.39);
+  add(watch, new THREE.BoxGeometry(0.62, 0.36, 0.11), caseMetal, 0, 0, -1.4);
+  
   // the dial is painted on a canvas, and repainted when the model or colour changes
   function paintDial(model, colour) {
     const ink = ['#f1ead9', '#d4af6a'].includes(colour) ? '#1b1710' : '#e9cf8f';

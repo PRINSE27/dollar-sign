@@ -5,6 +5,7 @@ import { ShopProvider } from './hooks/Shop.jsx';
 import Home from './pages/Home.jsx';
 import Sneakers from './pages/Sneakers.jsx';
 import Watches from './pages/Watches.jsx';
+import Sunglasses from './pages/Sunglasses.jsx';
 
 const getPage = () => location.hash.slice(1) || 'home';
 
@@ -24,6 +25,7 @@ export default function App() {
         {page === 'home' && <Home />}
         {page === 'sneakers' && <Sneakers />}
         {page === 'watches' && <Watches />}
+        {page === 'sunglasses' && <Sunglasses />}
       </main>
       <Overlays />
     </ShopProvider>
