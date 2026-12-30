@@ -2,15 +2,15 @@ import { useState } from 'react';
 import Atelier from '../components/Atelier.jsx';
 import ShoeViewer, { VIEW_NAMES } from '../components/ShoeViewer.jsx';
 import useDesign from '../hooks/useDesign.js';
-import { PARTS, COLOURS, COLOURWAYS, HEIGHTS, FINISHES, START_FINISH, SIZES } from '../data/sneakers.js';
+import { PARTS, COLOURS, COLOURWAYS, HEIGHTS, FINISHES, START_FINISH, SIZES, MODELS } from '../data/sneakers.js';
 
-const START = { height: 'High', colours: COLOURWAYS['Noir Or'], finishes: START_FINISH, size: null };
+const START = { model: 'Sovereign', height: 'High', colours: COLOURWAYS['Noir Or'], finishes: START_FINISH, size: null };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export default function Sneakers() {
   const history = useDesign(START);
   const { design, change } = history;
-  const { height, colours, finishes, size } = design;
+  const { model, height, colours, finishes, size } = design;
   const [part, setPart] = useState(0);
   const [view, setView] = useState({ name: 'Spin' });
 
@@ -18,6 +18,7 @@ export default function Sneakers() {
   const edit = (list, value) => list.map((old, i) => (i === part ? value : old));
 
   const surprise = () => change({
+    model: pick(Object.keys(MODELS)),
     height: pick(Object.keys(HEIGHTS)),
     colours: PARTS.map((name, i) => (i === 4 || i === 6 ? pick(['#d4af6a', '#f4efe4', '#b76e79', '#c9ccd3']) : pick(COLOURS))),
     finishes: PARTS.map(() => pick(Object.keys(FINISHES))),
@@ -34,8 +35,8 @@ export default function Sneakers() {
   return (
     <Atelier
       kind="sneakers"
-      name={`Sovereign ${height}`}
-      price={HEIGHTS[height].price}
+      name={`${model} ${height}`}
+      price={HEIGHTS[height].price + MODELS[model].extra}
       design={design}
       needs={size ? '' : 'Choose a size first'}
       tools={{ ...history, surprise }}
@@ -49,6 +50,9 @@ export default function Sneakers() {
       }
       panel={
         <>
+          <h3>Model</h3>
+          {choices(Object.keys(MODELS), model, value => change({ model: value }))}
+
           <h3>Height</h3>
           {choices(Object.keys(HEIGHTS), height, value => change({ height: value }), name => name + ' top')}
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heelLogo, sideLogo, soleLogo } from './logo.js';
-import { HEIGHTS, FINISHES } from '../data/sneakers.js';
+import { HEIGHTS, FINISHES, MODELS } from '../data/sneakers.js';
 
 // Turns the downloaded model into the Dollar $ign shoe
 export function createShoe(model) {
@@ -98,7 +98,7 @@ export function createShoe(model) {
   // ---- smooth changes ----
   const goal = new THREE.Color();
   const goalFinish = new THREE.Vector3();
-  let lift = 0;
+  const shape = { lift: 0, sole: 0, width: 1, soleWidth: 1, spring: 0 };
   let first = true;
 
   const smooth = (a, b, x) => {
@@ -106,16 +106,32 @@ export function createShoe(model) {
     return t * t * (3 - 2 * t);
   };
 
-  // raise the ankle for mid and high tops
+  // the original sole goes from -0.514 up to -0.22
+  const SOLE_BOTTOM = -0.514;
+  const SOLE_HEIGHT = 0.294;
+
+  // raise the ankle for mid and high tops, and reshape the sole and body for each model
   function reshape() {
     const pos = position.array;
     for (let i = 0; i < pos.length; i += 3) {
       const x = base[i];
       const y = base[i + 1];
+      const isSole = partOf[i / 3] === 2;
       const back = smooth(0.22, -0.4, x);
       const upward = partOf[i / 3] === 5 ? 1 : smooth(-0.14, 0.22, y);
-      pos[i + 1] = y + lift * back * upward;
-      pos[i + 2] = base[i + 2] * (1 - lift * 0.22 * back * smooth(0, 0.25, y));
+
+      // thicker or thinner sole: stretch the sole, and carry the rest of the shoe with it
+      // the lower edge of the upper sits inside the sole, so it follows the sole
+      const stretched = SOLE_BOTTOM + (y - SOLE_BOTTOM) * (1 + shape.sole);
+      const carried = y + SOLE_HEIGHT * shape.sole;
+      const inside = 1 - smooth(-0.383, -0.22, y);
+      let newY = isSole ? stretched : carried + (stretched - carried) * inside;
+      newY -= SOLE_HEIGHT * shape.sole * 0.5;              // keep the shoe centred
+      newY += shape.spring * smooth(0.4, 1, x) ** 2;        // curve the toe up
+
+      pos[i + 1] = newY + shape.lift * back * upward;
+      pos[i + 2] = base[i + 2] * (isSole ? shape.soleWidth : shape.width)
+        * (1 - shape.lift * 0.22 * back * smooth(0, 0.25, y));
     }
     position.needsUpdate = true;
     geometry.computeVertexNormals();
@@ -126,11 +142,17 @@ export function createShoe(model) {
     first = false;
     config.colours.forEach((colour, i) => uniforms.partColor.value[i].lerp(goal.set(colour), speed));
     config.finishes.forEach((name, i) => uniforms.partFinish.value[i].lerp(goalFinish.fromArray(FINISHES[name]), speed));
-    const target = HEIGHTS[config.height].lift;
-    if (Math.abs(target - lift) > 0.002) {
-      lift += (target - lift) * speed;
-      reshape();
+
+    const model = MODELS[config.model] || MODELS.Sovereign;
+    const target = { ...model, lift: HEIGHTS[config.height].lift };
+    let moved = false;
+    for (const key of Object.keys(shape)) {
+      if (Math.abs(target[key] - shape[key]) > 0.001) {
+        shape[key] += (target[key] - shape[key]) * speed;
+        moved = true;
+      }
     }
+    if (moved) reshape();
   }
 
   return { mesh, update };

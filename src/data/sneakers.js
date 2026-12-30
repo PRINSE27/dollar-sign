@@ -29,3 +29,11 @@ export const HEIGHTS = {
   Mid: { lift: 0.2, price: 21999 },
   High: { lift: 0.42, price: 24999 },
 };
+
+
+// the shoe shapes. sole: thicker or thinner, width: slimmer or wider, spring: how much the toe curves up
+export const MODELS = {
+  Sovereign: { sole: 0, width: 1, soleWidth: 1, spring: 0, extra: 0 },
+  Runner: { sole: 0.55, width: 1.03, soleWidth: 1.1, spring: 0.08, extra: 3000 },
+  Court: { sole: -0.38, width: 0.93, soleWidth: 0.93, spring: 0, extra: -1500 },
+};
