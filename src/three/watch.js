@@ -23,11 +23,44 @@ export function createWatch() {
   // case and glass ring
   const outline = [[0, -0.14], [0.66, -0.14], [0.74, -0.1], [0.77, 0], [0.76, 0.08], [0.71, 0.13], [0.66, 0.14], [0.64, 0.09], [0, 0.09]]
     .map(point => new THREE.Vector2(...point));
-  add(watch, new THREE.LatheGeometry(outline, 96), caseMetal).rotation.x = Math.PI / 2;
-  add(watch, new THREE.TorusGeometry(0.69, 0.04, 24, 96), caseMetal, 0, 0, 0.14);
-  const diverRing = add(watch, new THREE.RingGeometry(0.645, 0.75, 96),
+  const round = new THREE.Group();
+  const square = new THREE.Group();
+  watch.add(round, square);
+
+  add(round, new THREE.LatheGeometry(outline, 96), caseMetal).rotation.x = Math.PI / 2;
+  add(round, new THREE.TorusGeometry(0.69, 0.04, 24, 96), caseMetal, 0, 0, 0.14);
+  const diverRing = add(round, new THREE.RingGeometry(0.645, 0.75, 96),
     new THREE.MeshStandardMaterial({ color: '#0c0c0c', roughness: 0.15, metalness: 0.4 }), 0, 0, 0.175);
-  add(watch, new THREE.CircleGeometry(0.645, 96), dialMaterial, 0, 0, 0.096);
+  add(round, new THREE.CircleGeometry(0.645, 96), dialMaterial, 0, 0, 0.096);
+
+  // the square case of the Carré
+  const roundedBox = (path, w, h, r) => {
+    const x = -w / 2;
+    const y = -h / 2;
+    path.moveTo(x + r, y);
+    path.lineTo(x + w - r, y);
+    path.quadraticCurveTo(x + w, y, x + w, y + r);
+    path.lineTo(x + w, y + h - r);
+    path.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    path.lineTo(x + r, y + h);
+    path.quadraticCurveTo(x, y + h, x, y + h - r);
+    path.lineTo(x, y + r);
+    path.quadraticCurveTo(x, y, x + r, y);
+    return path;
+  };
+  const body = new THREE.ExtrudeGeometry(roundedBox(new THREE.Shape(), 1.44, 1.44, 0.26),
+    { depth: 0.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4 });
+  add(square, body, caseMetal, 0, 0, -0.14);
+  const bezel = roundedBox(new THREE.Shape(), 1.44, 1.44, 0.26);
+  bezel.holes.push(roundedBox(new THREE.Path(), 1.2, 1.2, 0.16));
+  add(square, new THREE.ExtrudeGeometry(bezel,
+    { depth: 0.04, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.02, bevelSegments: 3 }), caseMetal, 0, 0, 0.09);
+  const squareDial = new THREE.ShapeGeometry(roundedBox(new THREE.Shape(), 1.2, 1.2, 0.16), 12);
+  const squareUv = squareDial.attributes.uv;
+  for (let i = 0; i < squareUv.count; i++) {
+    squareUv.setXY(i, squareDial.attributes.position.getX(i) / 1.2 + 0.5, squareDial.attributes.position.getY(i) / 1.2 + 0.5);
+  }
+  add(square, squareDial, dialMaterial, 0, 0, 0.096);
 
   // hands
   const hand = (length, width, z, material) => {
@@ -47,7 +80,8 @@ export function createWatch() {
   add(watch, new THREE.CylinderGeometry(0.035, 0.035, 0.04, 32), handMetal, 0, 0, 0.14).rotation.x = Math.PI / 2;
 
   // crown, buttons and lugs
-  add(watch, new THREE.CylinderGeometry(0.09, 0.09, 0.13, 24), caseMetal, 0.82, 0, 0).rotation.z = Math.PI / 2;
+  const crown = add(watch, new THREE.CylinderGeometry(0.09, 0.09, 0.13, 24), caseMetal, 0.82, 0, 0);
+  crown.rotation.z = Math.PI / 2;
   const pushers = [0.3, -0.3].map(y => {
     const button = add(watch, new THREE.CylinderGeometry(0.055, 0.055, 0.14, 20), caseMetal, 0.75, y, 0);
     button.rotation.z = Math.PI / 2 - y;
@@ -123,33 +157,103 @@ export function createWatch() {
       }
     }
   }
+
   // close the back of the strap with a clasp
   add(leather, new THREE.BoxGeometry(0.56, 1.52, 0.07), strapMaterial, 0, 0, -1.39);
   add(links, new THREE.BoxGeometry(0.56, 1.52, 0.07), caseMetal, 0, 0, -1.39);
   add(watch, new THREE.BoxGeometry(0.62, 0.36, 0.11), caseMetal, 0, 0, -1.4);
-  
+
+  // the open movement of the Skeleton: gears and bridges seen through the dial
+  function movement(ctx, colour, ink) {
+    const plate = ctx.createRadialGradient(0, 0, 0, 0, 0, 470);
+    plate.addColorStop(0, '#2b2620');
+    plate.addColorStop(1, '#0f0d0a');
+    ctx.fillStyle = plate;
+    ctx.beginPath();
+    ctx.arc(0, 0, 450, 0, Math.PI * 2);
+    ctx.fill();
+
+    const gear = (x, y, radius, teeth) => {
+      const metal = ctx.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
+      metal.addColorStop(0, '#f0d592');
+      metal.addColorStop(1, '#9a7a35');
+      ctx.fillStyle = metal;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const angle = i * Math.PI / teeth;
+        const r = i % 2 ? radius * 0.9 : radius;
+        ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      // open the gear up, leaving spokes
+      ctx.fillStyle = '#17140f';
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#c9a55c';
+      ctx.lineWidth = Math.max(6, radius * 0.07);
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(i * 1.2566) * radius * 0.72, y + Math.sin(i * 1.2566) * radius * 0.72);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e2bd6f';
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    gear(-130, 120, 250, 34);
+    gear(215, -70, 150, 24);
+    gear(170, 250, 105, 18);
+    gear(-260, -210, 115, 20);
+
+    // curved bridge across the movement
+    ctx.strokeStyle = '#b8964a';
+    ctx.lineWidth = 34;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-40, -20, 330, -0.9, 0.5);
+    ctx.stroke();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(-40, -20, 330, -0.9, 0.5);
+    ctx.stroke();
+  }
+
   // the dial is painted on a canvas, and repainted when the model or colour changes
   function paintDial(model, colour) {
-    const ink = ['#f1ead9', '#d4af6a'].includes(colour) ? '#1b1710' : '#e9cf8f';
+    const value = parseInt(colour.slice(1), 16);
+    const bright = 0.299 * (value >> 16) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255);
+    const ink = bright > 150 ? '#1b1710' : '#e9cf8f';
     dialMaterial.map?.dispose();
     dialMaterial.map = texture(1024, ctx => {
       ctx.fillStyle = colour;
       ctx.fillRect(0, 0, 1024, 1024);
       ctx.translate(512, 512);
       ctx.fillStyle = ink;
+      const edge = model === 'Carré' ? 430 : 490;      // the square dial is smaller
       for (let i = 0; i < 60; i++) {          // minute and hour marks
+        if (model === 'Carré' && i % 5) continue;
         ctx.save();
         ctx.rotate(i * Math.PI / 30);
-        if (i % 5) ctx.fillRect(-2, -490, 4, 20);
-        else ctx.fillRect(-9, -492, 18, i % 15 ? 62 : 80);
+        if (i % 5) ctx.fillRect(-2, -edge, 4, 20);
+        else ctx.fillRect(-9, -edge - 2, 18, i % 15 ? 62 : 80);
         ctx.restore();
       }
-      mark(ctx, 0, -275, 210, ink);
+      if (model === 'Skeleton') {
+        movement(ctx, colour, ink);
+        ctx.fillStyle = ink;
+      }
+      const big = model === 'Skeleton' ? 0.55 : 1;
+      mark(ctx, 0, model === 'Skeleton' ? -380 : -275, 210 * big, ink);
       ctx.textAlign = 'center';
-      ctx.font = 'italic 500 82px "Bodoni Moda", serif';
-      ctx.fillText('Dollar $ign', 0, -95);
+      ctx.font = `italic 500 ${model === 'Skeleton' ? 52 : 82}px "Bodoni Moda", serif`;
+      ctx.fillText('Dollar $ign', 0, model === 'Skeleton' ? -300 : -95);
       ctx.font = '30px Jost, sans-serif';
-      ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : 190);
+      ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
       if (model === 'Chronograph') {
         for (const [x, y] of [[-215, 40], [215, 40], [0, 215]]) {
           ctx.strokeStyle = ink;
@@ -180,6 +284,10 @@ export function createWatch() {
     links.visible = config.strap === 'Metal links';
     leather.visible = !links.visible;
     diverRing.visible = config.model === 'Marine';
+    const squareModel = config.model === 'Carré';
+    round.visible = !squareModel;
+    square.visible = squareModel;
+    crown.position.x = squareModel ? 0.78 : 0.82;
     pushers.forEach(button => { button.visible = config.model === 'Chronograph'; });
 
     if (dialKey !== config.model + config.dial) {
