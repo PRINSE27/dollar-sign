@@ -113,7 +113,8 @@ export function createWatch() {
     ctx.font = 'italic 500 46px "Bodoni Moda", serif';
     ctx.fillText('Dollar $ign', 256, 410);
   });
-  add(watch, new THREE.CircleGeometry(0.62, 96), backMaterial, 0, 0, -0.145).rotation.y = Math.PI;
+  const backPlate = add(watch, new THREE.CircleGeometry(0.62, 96), backMaterial, 0, 0, -0.145);
+  backPlate.rotation.y = Math.PI;
 
   // strap: leather band or metal links, following the shape of a wrist
   const links = new THREE.Group();
@@ -288,6 +289,8 @@ export function createWatch() {
     round.visible = !squareModel;
     square.visible = squareModel;
     crown.position.x = squareModel ? 0.78 : 0.82;
+        backPlate.position.z = squareModel ? -0.176 : -0.145;   // the square case is a little thicker
+        
     pushers.forEach(button => { button.visible = config.model === 'Chronograph'; });
 
     if (dialKey !== config.model + config.dial) {
