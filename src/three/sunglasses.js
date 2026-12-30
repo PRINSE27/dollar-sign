@@ -8,7 +8,21 @@ const SHAPES = {
   Sovereign: [[-0.52, 0.34], [0, 0.38], [0.52, 0.36], [0.55, 0.05], [0.46, -0.3], [0, -0.36], [-0.44, -0.3], [-0.53, 0.02]],
   Halo: Array.from({ length: 10 }, (_, i) => [Math.cos(i * 0.628) * 0.45, Math.sin(i * 0.628) * 0.45]),
 };
-const THICKNESS = { Aviator: 0.024, Sovereign: 0.072, Halo: 0.034 };
+// a hexagon with softly rounded corners, for the Prism
+const hexagon = (() => {
+  const corners = Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * 0.5, Math.sin(i * Math.PI / 3) * 0.5]);
+  const points = [];
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % 6];
+    for (const t of [0.2, 0.8]) points.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  });
+  return points;
+})();
+SHAPES['Cat-eye'] = [[-0.48, 0.18], [-0.2, 0.33], [0.3, 0.38], [0.6, 0.47], [0.62, 0.28], [0.5, -0.08], [0.22, -0.32], [-0.2, -0.34], [-0.46, -0.12]];
+SHAPES.Wayfarer = [[-0.5, 0.3], [-0.1, 0.37], [0.4, 0.4], [0.57, 0.33], [0.56, -0.04], [0.4, -0.3], [0, -0.33], [-0.4, -0.27], [-0.5, 0]];
+SHAPES.Prism = hexagon;
+const THICKNESS = { Aviator: 0.024, Sovereign: 0.072, Halo: 0.034, 'Cat-eye': 0.03, Wayfarer: 0.078, Prism: 0.03 };
+const CHUNKY = ['Sovereign', 'Wayfarer'];   // models with thick arms
 
 function texture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -96,7 +110,7 @@ export function createSunglasses() {
       // arm
       const arm = curve([[side * 1.2, 0.2, -0.1], [side * 1.33, 0.22, -0.45], [side * 1.3, 0.2, -1.35],
         [side * 1.24, 0.02, -1.8], [side * 1.18, -0.32, -2.02]]);
-      add(new THREE.TubeGeometry(arm, 80, model === 'Sovereign' ? 0.055 : 0.03, 12), frameMaterial);
+      add(new THREE.TubeGeometry(arm, 80, CHUNKY.includes(model) ? 0.055 : 0.03, 12), frameMaterial);
 
       // $ badge on the arm and nose pad
       add(new THREE.PlaneGeometry(0.2, 0.2), badgeMaterial, side * 1.385, 0.215, -0.48)
@@ -135,6 +149,10 @@ export function createSunglasses() {
       lensMaterial.needsUpdate = true;
     }
     frameMaterial.color.lerp(goal.set(FRAMES[config.frame]), speed);
+    // Tortoise is glossy acetate, the others are polished metal
+    const acetate = config.frame === 'Tortoise';
+    frameMaterial.metalness += ((acetate ? 0.05 : 1) - frameMaterial.metalness) * speed;
+    frameMaterial.roughness += ((acetate ? 0.18 : 0.22) - frameMaterial.roughness) * speed;
     lensMaterial.color.lerp(goal.set(LENSES[config.lens]), speed);
   }
 
