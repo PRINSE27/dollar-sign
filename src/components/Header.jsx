@@ -1,16 +1,34 @@
-import Logo from './Logo.jsx';
+import { useShop } from '../hooks/Shop.jsx';
 
-const links = { home: 'Maison', sneakers: 'Sneakers', watches: 'Watches', sunglasses: 'Sunglasses' };
+const LINKS = [
+  ['home', 'Maison'],
+  ['sneakers', 'Sneakers'],
+  ['watches', 'Watches'],
+  ['sunglasses', 'Sunglasses'],
+];
 
 export default function Header({ page }) {
+  const shop = useShop();
+  const current = id => (page === id ? 'page' : undefined);
+
   return (
-    <header>
-      <a className="brand" href="#home"><Logo />Dollar $ign</a>
-      <nav>
-        {Object.entries(links).map(([id, name]) => (
-          <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>{name}</a>
+    <div className="topbar">
+      <a className="topbar-brand" href="#home" aria-label="Dollar $ign, home">
+        <span className="topbar-mark">$</span>
+        <span className="topbar-name">Dollar $ign</span>
+      </a>
+
+      <div className="topbar-links" role="navigation" aria-label="Collections">
+        {LINKS.map(([id, label]) => (
+          <a key={id} href={'#' + id} aria-current={current(id)}>{label}</a>
         ))}
-      </nav>
-    </header>
+      </div>
+
+      <div className="topbar-tools">
+        <a href="#saved" aria-current={current('saved')}>Saved {shop.saved.length}</a>
+        <a href="#contact" aria-current={current('contact')}>Contact</a>
+        <button className="bag" onClick={() => shop.open({ type: 'bag' })}>Bag {shop.bag.length}</button>
+      </div>
+    </div>
   );
 }

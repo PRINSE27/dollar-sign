@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useShop } from '../hooks/Shop.jsx';
 
 const rupees = n => '₹' + n.toLocaleString('en-IN');
@@ -18,6 +18,18 @@ export default function Atelier({ name, price, design, tools, kind, needs, viewe
 
   const mine = shop.saved.filter(item => item.kind === kind);
 
+  // a design saved earlier may lack newer choices, so fill those from the current design
+  const openDesign = saved => tools.load({ ...design, ...saved });
+
+  // a design opened from the Saved page
+  useEffect(() => {
+    if (shop.chosen && shop.chosen.kind === kind) {
+      openDesign(shop.chosen.design);
+      shop.choose(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <section className="atelier">
       <div className="stage">
@@ -26,7 +38,6 @@ export default function Atelier({ name, price, design, tools, kind, needs, viewe
           <h2>{name}</h2>
           <p className="kick">{rupees(price)}</p>
         </div>
-        <button className="bagbtn" onClick={() => shop.open({ type: 'bag' })}>Bag {shop.bag.length}</button>
         {views}
       </div>
 
@@ -47,7 +58,7 @@ export default function Atelier({ name, price, design, tools, kind, needs, viewe
               <div className="saved">
                 {mine.map(item => (
                   <div key={item.id} className="thumb">
-                    <button className="plain" aria-label={'Open ' + item.name} onClick={() => tools.load(item.design)}>
+                    <button className="plain" aria-label={'Open ' + item.name} onClick={() => openDesign(item.design)}>
                       <img src={item.image} alt={item.name} />
                     </button>
                     <button className="plain x" aria-label="Delete" onClick={() => shop.deleteDesign(item.id)}>✕</button>

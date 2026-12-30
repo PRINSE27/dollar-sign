@@ -6,6 +6,8 @@ import Home from './pages/Home.jsx';
 import Sneakers from './pages/Sneakers.jsx';
 import Watches from './pages/Watches.jsx';
 import Sunglasses from './pages/Sunglasses.jsx';
+import Saved from './pages/Saved.jsx';
+import Contact from './pages/Contact.jsx';
 
 const getPage = () => location.hash.slice(1) || 'home';
 
@@ -26,6 +28,8 @@ export default function App() {
         {page === 'sneakers' && <Sneakers />}
         {page === 'watches' && <Watches />}
         {page === 'sunglasses' && <Sunglasses />}
+        {page === 'saved' && <Saved />}
+        {page === 'contact' && <Contact />}
       </main>
       <Overlays />
     </ShopProvider>

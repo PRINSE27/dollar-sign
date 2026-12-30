@@ -13,6 +13,7 @@ export function ShopProvider({ children }) {
   const [saved, setSaved] = useState(() => read('dollarsign-saved'));
   const [message, setMessage] = useState('');
   const [modal, setModal] = useState(null);   // the window shown on top of the page
+  const [chosen, setChosen] = useState(null);  // a saved design waiting to be opened in its studio
 
   useEffect(() => {
     try { localStorage.setItem('dollarsign-bag', JSON.stringify(bag)); } catch { /* storage may be blocked */ }
@@ -30,6 +31,8 @@ export function ShopProvider({ children }) {
     bag,
     saved,
     modal,
+    chosen,
+    choose: setChosen,
     message,
     say: setMessage,
     open: setModal,
