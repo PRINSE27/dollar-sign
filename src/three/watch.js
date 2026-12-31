@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mark } from './logo.js';
 import { CASES, STRAPS } from '../data/watches.js';
+import { NO_PERSONAL, isPersonal } from '../data/personal.js';
 import { drawPersonal, fontsReady } from './personal.js';
 import { paintLCD, paintSmart } from './screens.js';
 
 // the models that use the square case, and the two with a screen
 const SQUARE = ['Carré', 'Digital', 'Smart'];
 const SCREENS = ['Digital', 'Smart'];
-
 
 // The whole watch is built from simple shapes, so every piece can change
 export function createWatch() {
@@ -239,6 +239,7 @@ export function createWatch() {
     ctx.arc(-40, -20, 330, -0.9, 0.5);
     ctx.stroke();
   }
+
   // where the name goes on each dial: [x, y, width, height]
   const NAME_SPOT = {
     Chronograph: [0, 375, 300, 58],

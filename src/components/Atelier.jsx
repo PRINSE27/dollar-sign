@@ -36,7 +36,8 @@ export default function Atelier({ name: baseName, price: basePrice, design, tool
 
   return (
     <section className="atelier">
-      <div className="stage">
+            <div className="stage">
+        <div className="watermark" aria-hidden="true">$</div>
         {viewer(stage)}
         <div className="title">
           <h2>{name}</h2>
