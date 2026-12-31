@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { mark } from './logo.js';
 import { CASES, STRAPS } from '../data/watches.js';
-import { NO_PERSONAL, isPersonal } from '../data/personal.js';
 import { drawPersonal, fontsReady } from './personal.js';
+import { paintLCD, paintSmart } from './screens.js';
+
+// the models that use the square case, and the two with a screen
+const SQUARE = ['Carré', 'Digital', 'Smart'];
+const SCREENS = ['Digital', 'Smart'];
+
 
 // The whole watch is built from simple shapes, so every piece can change
 export function createWatch() {
@@ -79,7 +84,8 @@ export function createWatch() {
   const hourHand = hand(0.33, 0.028, 0.108, handMetal);
   const minuteHand = hand(0.52, 0.022, 0.122, handMetal);
   const secondHand = hand(0.57, 0.008, 0.136, metal('#b3202c', 0.3));
-  add(watch, new THREE.CylinderGeometry(0.035, 0.035, 0.04, 32), handMetal, 0, 0, 0.14).rotation.x = Math.PI / 2;
+  const cap = add(watch, new THREE.CylinderGeometry(0.035, 0.035, 0.04, 32), handMetal, 0, 0, 0.14);
+  cap.rotation.x = Math.PI / 2;
 
   // crown, buttons and lugs
   const crown = add(watch, new THREE.CylinderGeometry(0.09, 0.09, 0.13, 24), caseMetal, 0.82, 0, 0);
@@ -233,21 +239,23 @@ export function createWatch() {
     ctx.arc(-40, -20, 330, -0.9, 0.5);
     ctx.stroke();
   }
-
   // where the name goes on each dial: [x, y, width, height]
   const NAME_SPOT = {
     Chronograph: [0, 375, 300, 58],
     Skeleton: [0, 330, 420, 80],
+    Minimal: [0, 250, 480, 80],
     other: [0, 305, 520, 90],
   };
 
   // the dial is painted on a canvas, and repainted when the model or colour changes
-  function paintDial(model, colour, personal) {
+  function paintDial(model, colour, personal, now) {
     const value = parseInt(colour.slice(1), 16);
     const bright = 0.299 * (value >> 16) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255);
     const ink = bright > 150 ? '#1b1710' : '#e9cf8f';
     dialMaterial.map?.dispose();
     dialMaterial.map = texture(1024, ctx => {
+      if (model === 'Digital') return paintLCD(ctx, colour, personal, now);
+      if (model === 'Smart') return paintSmart(ctx, colour, personal, now);
       ctx.fillStyle = colour;
       ctx.fillRect(0, 0, 1024, 1024);
       ctx.translate(512, 512);
@@ -255,9 +263,11 @@ export function createWatch() {
       const edge = model === 'Carré' ? 430 : 490;      // the square dial is smaller
       for (let i = 0; i < 60; i++) {          // minute and hour marks
         if (model === 'Carré' && i % 5) continue;
+        if (model === 'Minimal' && i % 15) continue;
         ctx.save();
         ctx.rotate(i * Math.PI / 30);
-        if (i % 5) ctx.fillRect(-2, -edge, 4, 20);
+        if (model === 'Minimal') ctx.fillRect(-4, -edge, 8, 70);
+        else if (i % 5) ctx.fillRect(-2, -edge, 4, 20);
         else ctx.fillRect(-9, -edge - 2, 18, i % 15 ? 62 : 80);
         ctx.restore();
       }
@@ -265,15 +275,15 @@ export function createWatch() {
         movement(ctx, colour, ink);
         ctx.fillStyle = ink;
       }
-      const big = model === 'Skeleton' ? 0.55 : 1;
-      mark(ctx, 0, model === 'Skeleton' ? -380 : -275, 210 * big, ink);
+      const big = model === 'Skeleton' ? 0.55 : model === 'Minimal' ? 0.8 : 1;
+      mark(ctx, 0, model === 'Skeleton' ? -380 : model === 'Minimal' ? -240 : -275, 210 * big, ink);
       ctx.textAlign = 'center';
       ctx.font = `italic 500 ${model === 'Skeleton' ? 52 : 82}px "Bodoni Moda", serif`;
-      ctx.fillText('Dollar $ign', 0, model === 'Skeleton' ? -300 : -95);
+      ctx.fillText('Dollar $ign', 0, model === 'Skeleton' ? -300 : model === 'Minimal' ? -60 : -95);
       ctx.font = '30px Jost, sans-serif';
       const named = isPersonal(personal) && personal.places.dial !== false;
       // the crowded Chronograph dial swaps its model label for the owner's name
-      if (!(named && model === 'Chronograph')) {
+      if (!(named && model === 'Chronograph') && model !== 'Minimal') {
         ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
       }
       // the owner's name or signature printed on the dial
@@ -318,12 +328,14 @@ export function createWatch() {
     links.visible = config.strap === 'Metal links';
     leather.visible = !links.visible;
     diverRing.visible = config.model === 'Marine';
-    const squareModel = config.model === 'Carré';
+    const squareModel = SQUARE.includes(config.model);
+    const screen = SCREENS.includes(config.model);
+    for (const part of [hourHand, minuteHand, secondHand, cap]) part.visible = !screen;
     round.visible = !squareModel;
     square.visible = squareModel;
     crown.position.x = squareModel ? 0.78 : 0.82;
     backPlate.position.z = squareModel ? -0.176 : -0.145;   // the square case is a little thicker
-    pushers.forEach(button => { button.visible = config.model === 'Chronograph'; });
+    pushers.forEach(button => { button.visible = config.model === 'Chronograph' || config.model === 'Digital'; });
 
     const personal = config.personal || NO_PERSONAL;
     if (personal !== seenPersonal || fontsReady() !== seenFonts) {
@@ -333,9 +345,13 @@ export function createWatch() {
       paintBack(personal);
     }
 
-    if (dialKey !== config.model + config.dial + stamp) {
-      dialKey = config.model + config.dial + stamp;
-      paintDial(config.model, config.dial, personal);
+    // the screens show the real time, so they are painted again every second (the smart watch every minute)
+    const clock = new Date();
+    const tick = config.model === 'Digital' ? clock.getSeconds() + 60 * clock.getMinutes() : config.model === 'Smart' ? clock.getMinutes() : '';
+    const key = config.model + config.dial + stamp + tick;
+    if (dialKey !== key) {
+      dialKey = key;
+      paintDial(config.model, config.dial, personal, clock);
     }
 
     // show the real time

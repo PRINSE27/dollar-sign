@@ -4,6 +4,7 @@ import Overlays from './components/Overlays.jsx';
 import { ShopProvider } from './hooks/Shop.jsx';
 import Home from './pages/Home.jsx';
 import Sneakers from './pages/Sneakers.jsx';
+import Sandals from './pages/Sandals.jsx';
 import Watches from './pages/Watches.jsx';
 import Sunglasses from './pages/Sunglasses.jsx';
 import Saved from './pages/Saved.jsx';
@@ -26,6 +27,7 @@ export default function App() {
       <main>
         {page === 'home' && <Home />}
         {page === 'sneakers' && <Sneakers />}
+        {page === 'sandals' && <Sandals />}
         {page === 'watches' && <Watches />}
         {page === 'sunglasses' && <Sunglasses />}
         {page === 'saved' && <Saved />}

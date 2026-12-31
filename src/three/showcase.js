@@ -4,6 +4,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createShoe } from './shoe.js';
 import { createWatch } from './watch.js';
 import { createSunglasses } from './sunglasses.js';
+import { createFootwear } from './footwear.js';
+import { COLOURWAYS as FOOT_COLOURS, START_FINISH as FOOT_FINISH } from '../data/footwear.js';
+
 import { takePicture } from './snap.js';
 import { COLOURWAYS, START_FINISH } from '../data/sneakers.js';
 
@@ -15,6 +18,12 @@ const SHOOTS = {
     make: () => new Promise((resolve, reject) => {
       new GLTFLoader().load('/shoe/MaterialsVariantsShoe.gltf', gltf => resolve(createShoe(gltf.scene)), undefined, reject);
     }),
+  },
+    sandals: {
+    camera: [1.6, 1.3, 4.6],
+    config: { model: 'Floater', colours: FOOT_COLOURS['Noir Or'], finishes: FOOT_FINISH },
+    still:true,
+    make: async () => createFootwear(),
   },
   watches: {
     camera: [1.1, 0.5, 5.4],

@@ -3,6 +3,7 @@ import { useShop } from '../hooks/Shop.jsx';
 const LINKS = [
   ['home', 'Maison'],
   ['sneakers', 'Sneakers'],
+    ['sandals', 'Sandals'],
   ['watches', 'Watches'],
   ['sunglasses', 'Sunglasses'],
 ];

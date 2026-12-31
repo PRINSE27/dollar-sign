@@ -1,6 +1,6 @@
 import { useShop } from '../hooks/Shop.jsx';
 
-const NAMES = { sneakers: 'Sneakers', watches: 'Watches', sunglasses: 'Sunglasses' };
+const NAMES = { sneakers: 'Sneakers', sandals: 'Slides and sandals', watches: 'Watches', sunglasses: 'Sunglasses' };
 
 export default function Saved() {
   const shop = useShop();

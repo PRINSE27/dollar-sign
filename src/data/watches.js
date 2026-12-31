@@ -4,6 +4,9 @@ export const MODELS = {
   Marine: 99999,
   'Carré': 134999,
   Skeleton: 249999,
+  Minimal: 69999,
+  Digital: 39999,
+  Smart: 79999,
 };
 
 export const CASES = {

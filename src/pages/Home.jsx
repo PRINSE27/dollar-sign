@@ -5,6 +5,7 @@ import { showcase } from '../three/showcase.js';
 import { HEIGHTS } from '../data/sneakers.js';
 import { MODELS as WATCHES } from '../data/watches.js';
 import { MODELS as GLASSES } from '../data/sunglasses.js';
+import { MODELS as SANDALS } from '../data/footwear.js';
 
 // the watch that turns in the hero
 const HERO = { model: 'Chronograph', caseName: 'Black onyx', dial: '#0f3d32', strap: 'Metal links' };
@@ -14,6 +15,7 @@ const rupees = n => '₹' + n.toLocaleString('en-IN');
 
 const COLLECTIONS = [
   { kind: 'sneakers', title: 'Sneakers', line: 'Low, mid and high tops, built your way.', from: Math.min(...Object.values(HEIGHTS).map(h => h.price)) },
+    { kind: 'sandals', title: 'Slides and sandals', line: 'Slides, floaters, sandals and clogs.', from: lowest(SANDALS) },
   { kind: 'watches', title: 'Watches', line: 'Gold, platinum and onyx cases.', from: lowest(WATCHES) },
   { kind: 'sunglasses', title: 'Sunglasses', line: 'Frames and lenses, made to match.', from: lowest(GLASSES) },
 ];

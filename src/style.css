@@ -175,3 +175,8 @@ main { flex: 1; min-height: 0; overflow-y: auto; }
 .signpad { margin: 8px 0; }
 .signpad canvas { display: block; width: 100%; aspect-ratio: 3 / 1; touch-action: none; cursor: crosshair; background: #0a0908; border: 1px dashed var(--gold); }
 .signpad .row { margin-top: 6px; }
+
+/* Step F: four collections on the home page */
+@media (min-width: 801px) {
+  .collection { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
