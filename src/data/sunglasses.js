@@ -5,16 +5,20 @@ export const MODELS = {
   'Cat-eye': 26999,
   Wayfarer: 21999,
   Prism: 29999,
+  Panto: 23999,
+  Regent: 25999,
+  Shield: 31999,
+  Riviera: 33999,
 };
 
 export const FRAMES = {
   'Yellow gold': '#e2bd6f',
   'Rose gold': '#d89a84',
   'Platinum': '#d9dbe0',
-  'Black onyx': '#3a3a40',
+  'Black onyx': '#1b1b1f',
   'Steel': '#aeb4bd',
   'Bronze': '#b0803d',
-  'Tortoise': '#6b3f1d',
+  'Tortoise': '#ffffff',
 };
 
 export const LENSES = {
