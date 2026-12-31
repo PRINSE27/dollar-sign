@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mark } from './logo.js';
 import { CASES, STRAPS } from '../data/watches.js';
+import { NO_PERSONAL, isPersonal } from '../data/personal.js';
+import { drawPersonal, fontsReady } from './personal.js';
 
 // The whole watch is built from simple shapes, so every piece can change
 export function createWatch() {
@@ -104,15 +106,23 @@ export function createWatch() {
     return map;
   };
   const backMaterial = metal('#e2bd6f', 0.3);
-  backMaterial.map = texture(512, ctx => {
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 512, 512);
-    mark(ctx, 256, 225, 230, '#4a3a18');
-    ctx.fillStyle = '#4a3a18';
-    ctx.textAlign = 'center';
-    ctx.font = 'italic 500 46px "Bodoni Moda", serif';
-    ctx.fillText('Dollar $ign', 256, 410);
-  });
+  // the engraving on the case back, with the owner's name or signature when asked
+  function paintBack(personal) {
+    const engrave = isPersonal(personal) && personal.places.back !== false;
+    backMaterial.map?.dispose();
+    backMaterial.map = texture(512, ctx => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 512, 512);
+      mark(ctx, 256, engrave ? 185 : 225, engrave ? 190 : 230, '#4a3a18');
+      ctx.fillStyle = '#4a3a18';
+      ctx.textAlign = 'center';
+      ctx.font = `italic 500 ${engrave ? 40 : 46}px "Bodoni Moda", serif`;
+      ctx.fillText('Dollar $ign', 256, engrave ? 320 : 410);
+      if (engrave) drawPersonal(ctx, { ...personal, ink: '#4a3a18' }, 256, 420, 380, 90);
+    });
+    backMaterial.needsUpdate = true;
+  }
+  paintBack(NO_PERSONAL);
   const backPlate = add(watch, new THREE.CircleGeometry(0.62, 96), backMaterial, 0, 0, -0.145);
   backPlate.rotation.y = Math.PI;
 
@@ -224,8 +234,15 @@ export function createWatch() {
     ctx.stroke();
   }
 
+  // where the name goes on each dial: [x, y, width, height]
+  const NAME_SPOT = {
+    Chronograph: [0, 375, 300, 58],
+    Skeleton: [0, 330, 420, 80],
+    other: [0, 305, 520, 90],
+  };
+
   // the dial is painted on a canvas, and repainted when the model or colour changes
-  function paintDial(model, colour) {
+  function paintDial(model, colour, personal) {
     const value = parseInt(colour.slice(1), 16);
     const bright = 0.299 * (value >> 16) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255);
     const ink = bright > 150 ? '#1b1710' : '#e9cf8f';
@@ -254,7 +271,20 @@ export function createWatch() {
       ctx.font = `italic 500 ${model === 'Skeleton' ? 52 : 82}px "Bodoni Moda", serif`;
       ctx.fillText('Dollar $ign', 0, model === 'Skeleton' ? -300 : -95);
       ctx.font = '30px Jost, sans-serif';
-      ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
+      const named = isPersonal(personal) && personal.places.dial !== false;
+      // the crowded Chronograph dial swaps its model label for the owner's name
+      if (!(named && model === 'Chronograph')) {
+        ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
+      }
+      // the owner's name or signature printed on the dial
+      if (named) {
+        const [x, y, w, h] = NAME_SPOT[model] || NAME_SPOT.other;
+        if (model === 'Skeleton') {
+          ctx.fillStyle = 'rgba(10, 8, 6, 0.75)';
+          ctx.fillRect(x - w / 2 - 14, y - h / 2 - 8, w + 28, h + 16);
+        }
+        drawPersonal(ctx, personal, x, y, w, h);
+      }
       if (model === 'Chronograph') {
         for (const [x, y] of [[-215, 40], [215, 40], [0, 215]]) {
           ctx.strokeStyle = ink;
@@ -272,6 +302,9 @@ export function createWatch() {
   const goal = new THREE.Color();
   let dialKey = '';
   let first = true;
+  let seenPersonal = null;
+  let stamp = 0;       // counts how many times the personalisation changed
+  let seenFonts = false;
 
   function update(delta, config) {
     const speed = first ? 1 : 1 - Math.exp(-delta * 6);
@@ -289,13 +322,20 @@ export function createWatch() {
     round.visible = !squareModel;
     square.visible = squareModel;
     crown.position.x = squareModel ? 0.78 : 0.82;
-        backPlate.position.z = squareModel ? -0.176 : -0.145;   // the square case is a little thicker
-        
+    backPlate.position.z = squareModel ? -0.176 : -0.145;   // the square case is a little thicker
     pushers.forEach(button => { button.visible = config.model === 'Chronograph'; });
 
-    if (dialKey !== config.model + config.dial) {
-      dialKey = config.model + config.dial;
-      paintDial(config.model, config.dial);
+    const personal = config.personal || NO_PERSONAL;
+    if (personal !== seenPersonal || fontsReady() !== seenFonts) {
+      seenPersonal = personal;
+      seenFonts = fontsReady();
+      stamp += 1;
+      paintBack(personal);
+    }
+
+    if (dialKey !== config.model + config.dial + stamp) {
+      dialKey = config.model + config.dial + stamp;
+      paintDial(config.model, config.dial, personal);
     }
 
     // show the real time

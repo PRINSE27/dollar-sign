@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import Atelier from '../components/Atelier.jsx';
 import ShoeViewer, { VIEW_NAMES } from '../components/ShoeViewer.jsx';
+import PersonalPanel from '../components/PersonalPanel.jsx';
 import useDesign from '../hooks/useDesign.js';
+import { NO_PERSONAL } from '../data/personal.js';
 import { PARTS, COLOURS, COLOURWAYS, HEIGHTS, FINISHES, START_FINISH, SIZES, MODELS } from '../data/sneakers.js';
 
-const START = { model: 'Sovereign', height: 'High', colours: COLOURWAYS['Noir Or'], finishes: START_FINISH, size: null };
+const START = { model: 'Sovereign', height: 'High', colours: COLOURWAYS['Noir Or'], finishes: START_FINISH, size: null, personal: NO_PERSONAL };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export default function Sneakers() {
   const history = useDesign(START);
   const { design, change } = history;
-  const { model, height, colours, finishes, size } = design;
+  const { model, height, colours, finishes, size, personal } = design;
   const [part, setPart] = useState(0);
   const [view, setView] = useState({ name: 'Spin' });
 
@@ -39,7 +41,7 @@ export default function Sneakers() {
       price={HEIGHTS[height].price + MODELS[model].extra}
       design={design}
       needs={size ? '' : 'Choose a size first'}
-      tools={{ ...history, surprise }}
+      tools={{ ...history, surprise, load: history.load }}
       viewer={ref => <ShoeViewer ref={ref} config={design} view={view} />}
       views={
         <div className="views">
@@ -81,6 +83,8 @@ export default function Sneakers() {
 
           <h3>Size (UK)</h3>
           {choices(SIZES, size, value => change({ size: value }))}
+
+          <PersonalPanel value={personal} onChange={value => change({ personal: value })} places={[['midsole', 'Midsole']]} />
 
           <p className="credit">
             3D shoe © 2021 Shopify, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified.

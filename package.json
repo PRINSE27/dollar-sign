@@ -20,6 +20,8 @@
   },
   "homepage": "https://github.com/PRINSE27/dollar-sign#readme",
   "dependencies": {
+    "@fontsource/great-vibes": "^6.0.3",
+    "@fontsource/mrs-saint-delafield": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

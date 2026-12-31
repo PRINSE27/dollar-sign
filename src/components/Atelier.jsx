@@ -1,13 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useShop } from '../hooks/Shop.jsx';
+import { PERSONAL_PRICE, isPersonal } from '../data/personal.js';
 
 const rupees = n => '₹' + n.toLocaleString('en-IN');
 
 // The studio layout used by every product page.
 // viewer: a function that returns the 3D view and uses the ref it is given
 // panel: the buttons for choosing things
-export default function Atelier({ name, price, design, tools, kind, needs, viewer, views, panel }) {
+export default function Atelier({ name: baseName, price: basePrice, design, tools, kind, needs, viewer, views, panel }) {
   const shop = useShop();
+  const personalised = isPersonal(design.personal);
+  const price = basePrice + (personalised ? PERSONAL_PRICE : 0);
+  const name = baseName + (personalised ? ' · Personalised' : '');
   const stage = useRef(null);
   const snap = width => stage.current?.snap(width);
 

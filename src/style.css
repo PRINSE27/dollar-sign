@@ -167,3 +167,11 @@ main { flex: 1; min-height: 0; overflow-y: auto; }
 .contact input:focus, .contact select:focus, .contact textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .contact .solid { justify-self: start; margin-top: 18px; padding: 14px 26px; font: inherit; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; background: var(--gold); color: #14110b; border: 1px solid var(--gold); }
 .contact .note { color: var(--dim); font-size: 13px; }
+
+/* Step E: personalise */
+.panel input.text { width: 100%; margin: 8px 0; padding: 10px 12px; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+.panel input.text:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.row.fonts button { font-size: 18px; line-height: 1.1; }
+.signpad { margin: 8px 0; }
+.signpad canvas { display: block; width: 100%; aspect-ratio: 3 / 1; touch-action: none; cursor: crosshair; background: #0a0908; border: 1px dashed var(--gold); }
+.signpad .row { margin-top: 6px; }

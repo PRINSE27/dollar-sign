@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { heelLogo, sideLogo, soleLogo } from './logo.js';
 import { HEIGHTS, FINISHES, MODELS } from '../data/sneakers.js';
+import { NO_PERSONAL, isPersonal } from '../data/personal.js';
+import { drawPersonal, fontsReady } from './personal.js';
 
 // Turns the downloaded model into the Dollar $ign shoe
 export function createShoe(model) {
@@ -16,7 +18,18 @@ export function createShoe(model) {
   const partOf = findParts(geometry, base);
   geometry.setAttribute('part', new THREE.BufferAttribute(partOf, 1));
 
+  // the name or signature printed along the midsole
+  const nameCanvas = document.createElement('canvas');
+  nameCanvas.width = 1792;
+  nameCanvas.height = 256;
+  const nameTexture = new THREE.CanvasTexture(nameCanvas);
+  nameTexture.colorSpace = THREE.SRGBColorSpace;
+  nameTexture.anisotropy = 8;
+
   const uniforms = {
+    nameT: { value: nameTexture },
+    nameInk: { value: new THREE.Color('#d4af6a') },
+    nameOn: { value: 0 },
     partColor: { value: Array.from({ length: 8 }, () => new THREE.Color()) },
     partFinish: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0, 0.35)) },
     heelT: { value: heelLogo() },
@@ -50,7 +63,9 @@ export function createShoe(model) {
     shader.fragmentShader = `
       uniform vec3 partColor[8];
       uniform vec3 partFinish[8];
-      uniform sampler2D heelT, sideT, soleT;
+      uniform sampler2D heelT, sideT, soleT, nameT;
+      uniform vec3 nameInk;
+      uniform float nameOn;
       varying vec3 vRest, vRestN;
       varying float vPart;
       float decal(sampler2D t, vec2 q) {
@@ -87,9 +102,19 @@ export function createShoe(model) {
                  * step(.6, -vRestN.y);
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, partColor[4], logo);
+
+        // the name or signature along both sides of the midsole
+        float nameMask = 0.;
+        if (isSole) {
+          float sd = vRestN.z > 0. ? 1. : -1.;
+          nameMask = decal(nameT, vec2(.5 + sd * (vRest.x - .05) / 1.4, .5 + (vRest.y + .415) / .16))
+                     * step(.6, abs(vRestN.z)) * nameOn;
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, nameInk, nameMask);
+        float ink = max(logo, nameMask);
       `)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(finish.x, partFinish[4].x, logo);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(finish.y, partFinish[4].y, logo);');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(finish.x, partFinish[4].x, ink);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(finish.y, partFinish[4].y, ink);');
   };
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -100,6 +125,18 @@ export function createShoe(model) {
   const goalFinish = new THREE.Vector3();
   const shape = { lift: 0, sole: 0, width: 1, soleWidth: 1, spring: 0 };
   let first = true;
+  let seenPersonal = null;
+  let seenFonts = false;
+
+  // repaint the midsole print when the personalisation (or the fonts) changed
+  function paintName(personal) {
+    const ctx = nameCanvas.getContext('2d');
+    ctx.clearRect(0, 0, nameCanvas.width, nameCanvas.height);
+    const wanted = isPersonal(personal) && personal.places.midsole !== false;
+    uniforms.nameOn.value = wanted ? 1 : 0;
+    if (wanted) drawPersonal(ctx, personal, 896, 128, 1700, 200);
+    nameTexture.needsUpdate = true;
+  }
 
   const smooth = (a, b, x) => {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -142,6 +179,14 @@ export function createShoe(model) {
     first = false;
     config.colours.forEach((colour, i) => uniforms.partColor.value[i].lerp(goal.set(colour), speed));
     config.finishes.forEach((name, i) => uniforms.partFinish.value[i].lerp(goalFinish.fromArray(FINISHES[name]), speed));
+
+    const personal = config.personal || NO_PERSONAL;
+    if (personal !== seenPersonal || fontsReady() !== seenFonts) {
+      seenPersonal = personal;
+      seenFonts = fontsReady();
+      paintName(personal);
+    }
+    uniforms.nameInk.value.lerp(goal.set(personal.ink), speed);
 
     const model = MODELS[config.model] || MODELS.Sovereign;
     const target = { ...model, lift: HEIGHTS[config.height].lift };

@@ -1,16 +1,18 @@
 import Atelier from '../components/Atelier.jsx';
 import Viewer from '../components/Viewer.jsx';
+import PersonalPanel from '../components/PersonalPanel.jsx';
 import useDesign from '../hooks/useDesign.js';
+import { NO_PERSONAL } from '../data/personal.js';
 import { createWatch } from '../three/watch.js';
 import { MODELS, CASES, DIALS, STRAPS } from '../data/watches.js';
 
-const START = { model: 'Chronograph', caseName: 'Yellow gold', dial: DIALS[0], strap: 'Black leather' };
+const START = { model: 'Chronograph', caseName: 'Yellow gold', dial: DIALS[0], strap: 'Black leather', personal: NO_PERSONAL };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export default function Watches() {
   const history = useDesign(START);
   const { design, change } = history;
-  const { model, caseName, dial, strap } = design;
+  const { model, caseName, dial, strap, personal } = design;
 
   const surprise = () => change({
     model: pick(Object.keys(MODELS)),
@@ -53,6 +55,8 @@ export default function Watches() {
 
           <h3>Strap</h3>
           {choices(Object.keys(STRAPS), strap, 'strap')}
+
+          <PersonalPanel value={personal} onChange={value => change({ personal: value })} places={[['dial', 'On the dial'], ['back', 'Case back']]} />
         </>
       }
     />
