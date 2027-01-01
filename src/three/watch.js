@@ -6,7 +6,10 @@ import { drawPersonal, fontsReady } from './personal.js';
 import { paintLCD, paintSmart } from './screens.js';
 
 // the models that use the square case, and the two with a screen
-const SQUARE = ['Carré', 'Digital', 'Smart'];
+const SQUARE = ['Carré', 'Digital', 'Smart', 'Luna'];
+// the ladies' watches are smaller, and share the dial of a bigger model
+const SMALL = ['Petite', 'Luna'];
+const LOOK = { Petite: 'Minimal', Luna: 'Carré' };
 const SCREENS = ['Digital', 'Smart'];
 
 // The whole watch is built from simple shapes, so every piece can change
@@ -249,7 +252,8 @@ export function createWatch() {
   };
 
   // the dial is painted on a canvas, and repainted when the model or colour changes
-  function paintDial(model, colour, personal, now) {
+  function paintDial(name, colour, personal, now) {
+    const model = LOOK[name] || name;
     const value = parseInt(colour.slice(1), 16);
     const bright = 0.299 * (value >> 16) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255);
     const ink = bright > 150 ? '#1b1710' : '#e9cf8f';
@@ -285,7 +289,7 @@ export function createWatch() {
       const named = isPersonal(personal) && personal.places.dial !== false;
       // the crowded Chronograph dial swaps its model label for the owner's name
       if (!(named && model === 'Chronograph') && model !== 'Minimal') {
-        ctx.fillText(model.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
+        ctx.fillText(name.toUpperCase(), 0, model === 'Chronograph' ? 355 : model === 'Skeleton' ? 400 : 190);
       }
       // the owner's name or signature printed on the dial
       if (named) {
@@ -329,6 +333,7 @@ export function createWatch() {
     links.visible = config.strap === 'Metal links';
     leather.visible = !links.visible;
     diverRing.visible = config.model === 'Marine';
+    watch.scale.setScalar(SMALL.includes(config.model) ? 0.62 : 0.8);
     const squareModel = SQUARE.includes(config.model);
     const screen = SCREENS.includes(config.model);
     for (const part of [hourHand, minuteHand, secondHand, cap]) part.visible = !screen;

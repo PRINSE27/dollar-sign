@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Atelier from '../components/Atelier.jsx';
 import ShoeViewer, { VIEW_NAMES } from '../components/ShoeViewer.jsx';
+import ModelPicker from '../components/ModelPicker.jsx';
+import { tagOf } from '../data/gender.js';
 import PersonalPanel from '../components/PersonalPanel.jsx';
 import useDesign from '../hooks/useDesign.js';
 import { NO_PERSONAL } from '../data/personal.js';
@@ -37,6 +39,7 @@ export default function Sneakers() {
   return (
     <Atelier
       kind="sneakers"
+      tag={tagOf('sneakers', model)}
       name={`${model} ${height}`}
       price={HEIGHTS[height].price + MODELS[model].extra}
       design={design}
@@ -52,8 +55,7 @@ export default function Sneakers() {
       }
       panel={
         <>
-          <h3>Model</h3>
-          {choices(Object.keys(MODELS), model, value => change({ model: value }))}
+          <ModelPicker kind="sneakers" models={Object.keys(MODELS)} current={model} onPick={value => change({ model: value })} />
 
           <h3>Height</h3>
           {choices(Object.keys(HEIGHTS), height, value => change({ height: value }), name => name + ' top')}

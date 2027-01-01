@@ -7,7 +7,7 @@ const rupees = n => '₹' + n.toLocaleString('en-IN');
 // The studio layout used by every product page.
 // viewer: a function that returns the 3D view and uses the ref it is given
 // panel: the buttons for choosing things
-export default function Atelier({ name: baseName, price: basePrice, design, tools, kind, needs, viewer, views, panel }) {
+export default function Atelier({ tag, name: baseName, price: basePrice, design, tools, kind, needs, viewer, views, panel }) {
   const shop = useShop();
   const personalised = isPersonal(design.personal);
   const price = basePrice + (personalised ? PERSONAL_PRICE : 0);
@@ -36,12 +36,12 @@ export default function Atelier({ name: baseName, price: basePrice, design, tool
 
   return (
     <section className="atelier">
-            <div className="stage">
+      <div className="stage">
         <div className="watermark" aria-hidden="true">$</div>
         {viewer(stage)}
         <div className="title">
           <h2>{name}</h2>
-          <p className="kick">{rupees(price)}</p>
+          <p className="kick">{tag ? tag + ' · ' : ''}{rupees(price)}</p>
         </div>
         {views}
       </div>

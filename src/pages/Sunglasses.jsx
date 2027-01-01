@@ -1,5 +1,7 @@
 import Atelier from '../components/Atelier.jsx';
 import Viewer from '../components/Viewer.jsx';
+import ModelPicker from '../components/ModelPicker.jsx';
+import { tagOf } from '../data/gender.js';
 import PersonalPanel from '../components/PersonalPanel.jsx';
 import useDesign from '../hooks/useDesign.js';
 import { NO_PERSONAL } from '../data/personal.js';
@@ -35,6 +37,7 @@ export default function Sunglasses() {
   return (
     <Atelier
       kind="sunglasses"
+      tag={tagOf('sunglasses', model)}
       name={model}
       price={MODELS[model]}
       design={design}
@@ -42,8 +45,7 @@ export default function Sunglasses() {
       viewer={ref => <Viewer ref={ref} create={createSunglasses} config={design} />}
       panel={
         <>
-          <h3>Model</h3>
-          {choices(Object.keys(MODELS), model, 'model')}
+          <ModelPicker kind="sunglasses" models={Object.keys(MODELS)} current={model} onPick={value => change({ model: value })} />
 
           <h3>Frame</h3>
           {choices(Object.keys(FRAMES), frame, 'frame')}

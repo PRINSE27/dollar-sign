@@ -184,3 +184,9 @@ main { flex: 1; min-height: 0; overflow-y: auto; }
 .stage { background: radial-gradient(ellipse at 50% 45%, #3b2f1c 0%, #1c150c 38%, #0a0908 72%); overflow: hidden; }
 .stage .viewer { background: transparent; }
 .watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: min(88vh, 60vw); line-height: 1; color: #d4af6a; opacity: 0.17; pointer-events: none; user-select: none; }
+
+/* Men / Women / Unisex */
+.row.gender { margin-bottom: 10px; }
+.row.gender button { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.row.gender .count { opacity: .55; margin-left: 4px; }
+.row button .tag { display: block; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; opacity: .55; margin-top: 2px; }

@@ -7,6 +7,8 @@ export const MODELS = {
   Minimal: 69999,
   Digital: 39999,
   Smart: 79999,
+    Petite: 54999,
+  Luna: 64999,
 };
 
 export const CASES = {

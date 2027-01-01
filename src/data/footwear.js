@@ -4,6 +4,8 @@ export const MODELS = {
   Floater: 11999,
   Sandal: 12999,
   Clog: 10999,
+    Mule: 9999,
+  Strappy: 13999,
 };
 
 // camera angles for the view buttons: [around, up-down]

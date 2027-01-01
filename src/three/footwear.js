@@ -26,6 +26,15 @@ const MODELS = {
     over: [{ x: 0.52, width: 0.13, height: 0.22, tilt: 0.06, pad: 0.04 }, { x: 0.28, width: 0.13, height: 0.27, tilt: 0.06, pad: 0.04 }],
     heel: { x: -0.84, width: 0.16, rise: 0.3, pad: 0.04, reach: -0.15 },
   },
+    Mule: {
+    sole: 0.12, bevel: 0.03, badge: 0.14,
+    over: [{ x: 0.4, width: 0.55, height: 0.3, tilt: 0.04, pad: 0.06 }],
+  },
+  Strappy: {
+    sole: 0.1, bevel: 0.025, buckle: true,
+    over: [{ x: 0.6, width: 0.1, height: 0.2, tilt: 0.05, pad: 0.035 }, { x: 0.4, width: 0.1, height: 0.25, tilt: 0.05, pad: 0.035 }, { x: 0.2, width: 0.1, height: 0.28, tilt: 0.05, pad: 0.035 }],
+    heel: { x: -0.84, width: 0.13, rise: 0.32, pad: 0.035, reach: -0.15 },
+  },
   Clog: {
     sole: 0.24, bevel: 0.045, dome: true, badge: 0.18,
     over: [],
