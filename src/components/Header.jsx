@@ -3,14 +3,15 @@ import { useShop } from '../hooks/Shop.jsx';
 const LINKS = [
   ['home', 'Maison'],
   ['sneakers', 'Sneakers'],
-    ['sandals', 'Sandals'],
+  ['sandals', 'Sandals'],
   ['watches', 'Watches'],
   ['sunglasses', 'Sunglasses'],
+  ['caps', 'Accessories'],
 ];
 
 export default function Header({ page }) {
   const shop = useShop();
-  const current = id => (page === id ? 'page' : undefined);
+  const current = id => ((id === 'caps' ? ['caps', 'belts', 'wallets'].includes(page) : page === id) ? 'page' : undefined);
 
   return (
     <div className="topbar">

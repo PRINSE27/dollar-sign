@@ -7,6 +7,7 @@ import Sneakers from './pages/Sneakers.jsx';
 import Sandals from './pages/Sandals.jsx';
 import Watches from './pages/Watches.jsx';
 import Sunglasses from './pages/Sunglasses.jsx';
+import Accessories from './pages/Accessories.jsx';
 import Saved from './pages/Saved.jsx';
 import Contact from './pages/Contact.jsx';
 
@@ -30,6 +31,7 @@ export default function App() {
         {page === 'sandals' && <Sandals />}
         {page === 'watches' && <Watches />}
         {page === 'sunglasses' && <Sunglasses />}
+        {['caps', 'belts', 'wallets'].includes(page) && <Accessories key={page} kind={page} />}
         {page === 'saved' && <Saved />}
         {page === 'contact' && <Contact />}
       </main>
